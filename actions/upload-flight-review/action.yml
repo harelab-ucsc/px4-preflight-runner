@@ -32,6 +32,13 @@ inputs:
     description: Password for `username`. Pass it from a repository secret.
     required: false
     default: ''
+  github-id:
+    description: >
+      "true" to prove which repository this run belongs to with an ID signed by
+      GitHub, instead of a login. The server has to allow the repository, and
+      the job needs `permissions: id-token: write`.
+    required: false
+    default: 'false'
 
 outputs:
   url:
@@ -51,6 +58,7 @@ runs:
         DESCRIPTION: ${{ inputs.description }}
         REVIEW_USER: ${{ inputs.username }}
         REVIEW_PASSWORD: ${{ inputs.password }}
+        GITHUB_ID: ${{ inputs.github-id }}
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail

@@ -70,6 +70,9 @@ personal logs: reachable by link, not listed on the server's browse page.
       - run: echo "${{ steps.review.outputs.url }}"
 ```
 
+If the server accepts GitHub's signed IDs, set `github-id: 'true'` instead of the
+login and give the job `permissions: id-token: write`. No secret is needed.
+
 ## Self-tests
 
 Layer 1 (static): `pytest tests/`, shellcheck, yamllint, actionlint.
