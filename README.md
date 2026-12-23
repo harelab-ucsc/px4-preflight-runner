@@ -11,6 +11,8 @@ the caller repo, fans the resulting matrix out, and executes each case.
 |---|---|
 | `actions/parse-spec/` | Composite action: caller spec → matrix JSON |
 | `actions/run-case/` | Composite action: one matrix entry → one job |
+| `actions/publish-replay/` | Composite action: ULog → Hawkeye WASM replay bundle |
+| `actions/upload-flight-review/` | Composite action: ULog → PX4 Flight Review plot link |
 | `scripts/` | Python + bash backing the composite actions |
 | `docker/` | Dockerfile for the prebuilt runner image |
 | `testdata/minimal_pkg/` | Self-test fixture: a minimal ROS package + spec |
@@ -46,6 +48,24 @@ jobs:
 ```
 
 See `testdata/minimal_pkg/.preflight/spec.yaml` for the smallest valid spec.
+
+## Uploading logs to Flight Review
+
+`actions/upload-flight-review` posts a case's ULog to a
+[PX4 Flight Review](https://github.com/PX4/flight_review) server and returns
+the plot link (also written to the job summary). Logs are uploaded as
+personal logs: reachable by link, not listed on the server's browse page.
+
+```yaml
+      - id: review
+        continue-on-error: true
+        uses: harelab-ucsc/px4-preflight-runner/actions/upload-flight-review@main
+        with:
+          ulog-path: ${{ steps.ulg.outputs.path }}
+          case-name: ${{ matrix.name }}
+          server-url: ${{ vars.FLIGHT_REVIEW_URL }}
+      - run: echo "${{ steps.review.outputs.url }}"
+```
 
 ## Self-tests
 
