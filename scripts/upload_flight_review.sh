@@ -8,6 +8,9 @@
 #   DESCRIPTION  optional; defaults to a line naming the repo, case and run
 #   REVIEW_USER, REVIEW_PASSWORD
 #                optional; login for servers that protect uploads (HTTP basic auth)
+#   GITHUB_ID    optional; "true" proves which repository this run belongs to with
+#                an ID signed by GitHub, instead of a login. The job needs
+#                `permissions: id-token: write`.
 #
 # The log is uploaded as type=personal, so it is reachable by its link but is
 # not listed on the server's public browse page.
@@ -45,6 +48,20 @@ AUTH_CONFIG=""
 if [ -n "${REVIEW_USER:-}" ]; then
   QUOTED="$(printf '%s:%s' "${REVIEW_USER}" "${REVIEW_PASSWORD:-}" | sed 's/[\\"]/\\&/g')"
   AUTH_CONFIG="user = \"${QUOTED}\""
+fi
+
+if [ "${GITHUB_ID:-}" = "true" ]; then
+  if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+    echo "no GitHub ID available: the job needs 'permissions: id-token: write' (never given to pull requests from forks)" >&2
+    exit 1
+  fi
+  # The ID is only valid for this server and expires within minutes.
+  ID="$(printf 'header = "Authorization: Bearer %s"\n' "${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" |
+    curl --config - --fail --silent --show-error --retry 3 --max-time 30 \
+      --get --data-urlencode "audience=${SERVER_URL%/}" "${ACTIONS_ID_TOKEN_REQUEST_URL}" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])')"
+  echo "::add-mask::${ID}" >&2
+  AUTH_CONFIG="header = \"Authorization: Bearer ${ID}\""
 fi
 
 # source=CI tells Flight Review not to send e-mail; redirect=false makes it
