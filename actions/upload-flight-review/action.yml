@@ -1,0 +1,59 @@
+name: Upload ULog to Flight Review
+description: >
+  Uploads a case's ULog to a PX4 Flight Review server and exposes the
+  resulting plot URL as an output and in the job summary.
+
+  The log is uploaded as a personal (unlisted) log: anyone with the link can
+  open it, but it does not appear on the server's public browse page.
+
+  Designed to be optional: if the server is down, the caller's preflight
+  pipeline should not fail. Caller is responsible for wiring `continue-on-error`.
+
+inputs:
+  ulog-path:
+    description: Path to the .ulg file to upload.
+    required: true
+  case-name:
+    description: Case name, used to label the upload (e.g. offboard-waypoint-mission).
+    required: true
+  server-url:
+    description: Base URL of the Flight Review server (e.g. https://review.px4.io).
+    required: true
+  description:
+    description: Description stored with the log. Defaults to "<repo> · <case> · run <id> · <sha>".
+    required: false
+    default: ''
+
+  username:
+    description: Login name, if the server protects uploads with HTTP basic auth.
+    required: false
+    default: ''
+  password:
+    description: Password for `username`. Pass it from a repository secret.
+    required: false
+    default: ''
+
+outputs:
+  url:
+    description: Flight Review plot URL for the uploaded log.
+    value: ${{ steps.upload.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Upload to Flight Review
+      id: upload
+      shell: bash
+      env:
+        ULOG: ${{ inputs.ulog-path }}
+        CASE: ${{ inputs.case-name }}
+        SERVER_URL: ${{ inputs.server-url }}
+        DESCRIPTION: ${{ inputs.description }}
+        REVIEW_USER: ${{ inputs.username }}
+        REVIEW_PASSWORD: ${{ inputs.password }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        URL="$(bash "${ACTION_PATH}/../../scripts/upload_flight_review.sh")"
+        echo "url=${URL}" >> "${GITHUB_OUTPUT}"
+        echo "Flight Review (${CASE}): [${URL}](${URL})" >> "${GITHUB_STEP_SUMMARY}"
