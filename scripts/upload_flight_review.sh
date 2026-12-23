@@ -6,6 +6,8 @@
 #   SERVER_URL   base URL of the Flight Review server (https://host)
 #   CASE         case name, used as the uploaded file name and in the description
 #   DESCRIPTION  optional; defaults to a line naming the repo, case and run
+#   REVIEW_USER, REVIEW_PASSWORD
+#                optional; login for servers that protect uploads (HTTP basic auth)
 #
 # The log is uploaded as type=personal, so it is reachable by its link but is
 # not listed on the server's public browse page.
@@ -38,9 +40,16 @@ trap 'rm -rf "${WORK}"' EXIT
 SAFE_NAME="$(printf '%s' "${CASE}" | tr -c 'A-Za-z0-9._-' '_')"
 cp "${ULOG}" "${WORK}/${SAFE_NAME}.ulg"
 
+# The login is passed to curl on stdin so it never shows up in a process list.
+AUTH_CONFIG=""
+if [ -n "${REVIEW_USER:-}" ]; then
+  QUOTED="$(printf '%s:%s' "${REVIEW_USER}" "${REVIEW_PASSWORD:-}" | sed 's/[\\"]/\\&/g')"
+  AUTH_CONFIG="user = \"${QUOTED}\""
+fi
+
 # source=CI tells Flight Review not to send e-mail; redirect=false makes it
 # answer with {"url": ...} instead of a 302.
-RESPONSE="$(curl --fail --silent --show-error \
+RESPONSE="$(printf '%s\n' "${AUTH_CONFIG}" | curl --config - --fail --silent --show-error \
   --retry 3 --retry-delay 5 --max-time 300 \
   --form-string "description=${DESCRIPTION}" \
   --form-string "email=" \

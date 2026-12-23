@@ -64,6 +64,9 @@ personal logs: reachable by link, not listed on the server's browse page.
           ulog-path: ${{ steps.ulg.outputs.path }}
           case-name: ${{ matrix.name }}
           server-url: ${{ vars.FLIGHT_REVIEW_URL }}
+          # Only if the server protects uploads with a login:
+          username: ${{ vars.FLIGHT_REVIEW_USER }}
+          password: ${{ secrets.FLIGHT_REVIEW_PASSWORD }}
       - run: echo "${{ steps.review.outputs.url }}"
 ```
 

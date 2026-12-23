@@ -24,6 +24,15 @@ inputs:
     required: false
     default: ''
 
+  username:
+    description: Login name, if the server protects uploads with HTTP basic auth.
+    required: false
+    default: ''
+  password:
+    description: Password for `username`. Pass it from a repository secret.
+    required: false
+    default: ''
+
 outputs:
   url:
     description: Flight Review plot URL for the uploaded log.
@@ -40,6 +49,8 @@ runs:
         CASE: ${{ inputs.case-name }}
         SERVER_URL: ${{ inputs.server-url }}
         DESCRIPTION: ${{ inputs.description }}
+        REVIEW_USER: ${{ inputs.username }}
+        REVIEW_PASSWORD: ${{ inputs.password }}
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
